@@ -270,7 +270,7 @@ export default function AudienceIntelPage() {
                       <YAxis hide />
                       <Tooltip
                         contentStyle={{ background: 'hsl(0, 0%, 8%)', border: '1px solid hsl(0, 0%, 20%)', borderRadius: '16px', fontSize: '11px' }}
-                        formatter={(value: number, name: string) => [`${value}%`, name === 'male' ? 'Male' : 'Female']}
+                        formatter={(value, name) => [`${value ?? 0}%`, name === 'male' ? 'Male' : 'Female']}
                       />
                       <Bar dataKey="male" radius={[6, 6, 0, 0]} fill="hsl(30, 100%, 50%)" />
                       <Bar dataKey="female" radius={[6, 6, 0, 0]} fill="hsl(42, 100%, 54%)" />
@@ -301,7 +301,7 @@ export default function AudienceIntelPage() {
                           paddingAngle={3} 
                           dataKey="followers" 
                           stroke="none"
-                          onClick={(data) => loadPlatformAudience(data.platform.toLowerCase())}
+                          onClick={(data) => loadPlatformAudience((data as unknown as { platform: string }).platform.toLowerCase())}
                           className="cursor-pointer"
                         >
                           {followerBreakdown.map((entry, idx) => (
@@ -314,7 +314,7 @@ export default function AudienceIntelPage() {
                           ))}
                         </Pie>
                         <Tooltip contentStyle={{ background: 'hsl(0, 0%, 8%)', border: '1px solid hsl(0, 0%, 20%)', borderRadius: '16px', fontSize: '11px' }}
-                          formatter={(value: number) => [`${(fmt(value))}`, "Followers"]}
+                          formatter={(value) => [`${fmt(Number(value ?? 0))}`, "Followers"]}
                         />
                       </RPieChart>
                     </ResponsiveContainer>
