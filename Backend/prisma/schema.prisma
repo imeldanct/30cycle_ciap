@@ -1,0 +1,257 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id                  String              @id @default(uuid()) @db.Uuid
+  email               String              @unique @db.VarChar(255)
+  passwordHash        String              @map("password_hash") @db.VarChar(255)
+  role                UserRole
+  display_name        String?             @map("display_name") @db.VarChar(100)
+  bio                 String?
+  category            String?             @db.VarChar(50)
+  location            String?             @db.VarChar(100)
+  is_public           Boolean             @default(false) @map("is_public")
+  is_active           Boolean             @default(true) @map("is_active")
+  created_at          DateTime            @default(now()) @map("created_at") @db.Timestamptz(6)
+  updated_at          DateTime            @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  audience_snapshots  AudienceSnapshot[]
+  campaign_creators   CampaignCreator[]
+  campaigns_owned     Campaign[]          @relation("SmeCampaigns")
+  connected_platforms ConnectedPlatform[]
+  content_items       ContentItem[]
+  influence_scores    InfluenceScore[]
+  ingestion_logs      IngestionLog[]
+  platform_metrics    PlatformMetric[]
+
+  @@index([role])
+  @@index([is_public])
+  @@map("users")
+}
+
+model ConnectedPlatform {
+  id                String             @id @default(uuid()) @db.Uuid
+  user_id           String             @map("user_id") @db.Uuid
+  platform          Platform
+  platform_user_id  String             @map("platform_user_id") @db.VarChar(255)
+  platform_username String?            @map("platform_username") @db.VarChar(255)
+  access_token      String             @map("access_token")
+  refresh_token     String?            @map("refresh_token")
+  token_expires_at  DateTime?          @map("token_expires_at") @db.Timestamptz(6)
+  scopes            String[]           @default([])
+  is_active         Boolean            @default(true) @map("is_active")
+  last_synced_at    DateTime?          @map("last_synced_at") @db.Timestamptz(6)
+  created_at        DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
+  audience_snapshot AudienceSnapshot[]
+  user              User               @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  content_items     ContentItem[]
+  platform_metrics  PlatformMetric[]
+
+  @@unique([user_id, platform])
+  @@index([user_id])
+  @@index([platform])
+  @@map("connected_platforms")
+}
+
+model ContentItem {
+  id                  String            @id @default(uuid()) @db.Uuid
+  user_id             String            @map("user_id") @db.Uuid
+  platform_id         String            @map("platform_id") @db.Uuid
+  platform            Platform
+  external_content_id String            @map("external_content_id") @db.VarChar(255)
+  content_type        ContentType       @map("content_type")
+  title               String?
+  url                 String?
+  thumbnail_url       String?           @map("thumbnail_url")
+  published_at        DateTime?         @map("published_at") @db.Timestamptz(6)
+  duration_seconds    Int?              @map("duration_seconds")
+  views               BigInt            @default(0)
+  likes               Int               @default(0)
+  comments            Int               @default(0)
+  shares              Int               @default(0)
+  watch_time_seconds  BigInt?           @map("watch_time_seconds")
+  engagement_rate     Decimal?          @map("engagement_rate") @db.Decimal(5, 2)
+  sentiment_score     Decimal?          @map("sentiment_score") @db.Decimal(4, 3)
+  platform_metadata   Json?             @map("platform_metadata")
+  fetched_at          DateTime          @default(now()) @map("fetched_at") @db.Timestamptz(6)
+  connected_platform  ConnectedPlatform @relation(fields: [platform_id], references: [id], onDelete: Cascade)
+  user                User              @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@unique([platform, external_content_id])
+  @@index([user_id])
+  @@index([platform])
+  @@index([published_at])
+  @@map("content_items")
+}
+
+model PlatformMetric {
+  id                  String            @id @default(uuid()) @db.Uuid
+  user_id             String            @map("user_id") @db.Uuid
+  platform_id         String            @map("platform_id") @db.Uuid
+  platform            Platform
+  followers           BigInt            @default(0)
+  following           Int?
+  total_views         BigInt            @default(0) @map("total_views")
+  total_posts         Int               @default(0) @map("total_posts")
+  avg_engagement_rate Decimal?          @map("avg_engagement_rate") @db.Decimal(5, 2)
+  growth_rate         Decimal?          @map("growth_rate") @db.Decimal(6, 3)
+  post_frequency      Decimal?          @map("post_frequency") @db.Decimal(5, 2)
+  snapshot_date       DateTime          @map("snapshot_date") @db.Date
+  recorded_at         DateTime          @default(now()) @map("recorded_at") @db.Timestamptz(6)
+  connected_platform  ConnectedPlatform @relation(fields: [platform_id], references: [id], onDelete: Cascade)
+  user                User              @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@index([user_id])
+  @@index([platform])
+  @@index([snapshot_date])
+  @@map("platform_metrics")
+}
+
+model AudienceSnapshot {
+  id                    String            @id @default(uuid()) @db.Uuid
+  user_id               String            @map("user_id") @db.Uuid
+  platform_id           String            @map("platform_id") @db.Uuid
+  age_distribution      Json?             @map("age_distribution")
+  location_distribution Json?             @map("location_distribution")
+  gender_distribution   Json?             @map("gender_distribution")
+  interest_tags         String[]          @default([]) @map("interest_tags")
+  snapshot_date         DateTime          @map("snapshot_date") @db.Date
+  recorded_at           DateTime          @default(now()) @map("recorded_at") @db.Timestamptz(6)
+  connected_platform    ConnectedPlatform @relation(fields: [platform_id], references: [id], onDelete: Cascade)
+  user                  User              @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@index([user_id])
+  @@index([platform_id])
+  @@index([snapshot_date])
+  @@map("audience_snapshots")
+}
+
+model InfluenceScore {
+  id                         String   @id @default(uuid()) @db.Uuid
+  user_id                    String   @map("user_id") @db.Uuid
+  total_score                Decimal  @map("total_score") @db.Decimal(6, 3)
+  engagement_component       Decimal  @map("engagement_component") @db.Decimal(6, 3)
+  growth_component           Decimal  @map("growth_component") @db.Decimal(6, 3)
+  consistency_component      Decimal  @map("consistency_component") @db.Decimal(6, 3)
+  audience_quality_component Decimal  @map("audience_quality_component") @db.Decimal(6, 3)
+  computed_at                DateTime @default(now()) @map("computed_at") @db.Timestamptz(6)
+  metadata                   Json?
+  user                       User     @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@index([user_id])
+  @@index([computed_at])
+  @@index([total_score])
+  @@map("influence_scores")
+}
+
+model Campaign {
+  id                String            @id @default(uuid()) @db.Uuid
+  sme_user_id       String            @map("sme_user_id") @db.Uuid
+  name              String            @db.VarChar(255)
+  goal              CampaignGoal
+  budget            Decimal?          @db.Decimal(15, 2)
+  start_date        DateTime?         @map("start_date") @db.Date
+  end_date          DateTime?         @map("end_date") @db.Date
+  status            CampaignStatus    @default(draft)
+  total_clicks      BigInt            @default(0) @map("total_clicks")
+  total_conversions BigInt            @default(0) @map("total_conversions")
+  estimated_revenue Decimal?          @map("estimated_revenue") @db.Decimal(15, 2)
+  created_at        DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
+  updated_at        DateTime          @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  creators          CampaignCreator[]
+  sme               User              @relation("SmeCampaigns", fields: [sme_user_id], references: [id], onDelete: Cascade)
+
+  @@index([sme_user_id])
+  @@index([status])
+  @@map("campaigns")
+}
+
+model CampaignCreator {
+  id                     String                @id @default(uuid()) @db.Uuid
+  campaign_id            String                @map("campaign_id") @db.Uuid
+  creator_user_id        String                @map("creator_user_id") @db.Uuid
+  status                 CampaignCreatorStatus @default(invited)
+  views_attributed       BigInt                @default(0) @map("views_attributed")
+  clicks_attributed      BigInt                @default(0) @map("clicks_attributed")
+  conversions_attributed BigInt                @default(0) @map("conversions_attributed")
+  joined_at              DateTime              @default(now()) @map("joined_at") @db.Timestamptz(6)
+  campaign               Campaign              @relation(fields: [campaign_id], references: [id], onDelete: Cascade)
+  creator                User                  @relation(fields: [creator_user_id], references: [id], onDelete: Cascade)
+
+  @@unique([campaign_id, creator_user_id])
+  @@index([campaign_id])
+  @@index([creator_user_id])
+  @@map("campaign_creators")
+}
+
+model IngestionLog {
+  id              String             @id @default(uuid()) @db.Uuid
+  user_id         String             @map("user_id") @db.Uuid
+  platform        Platform
+  status          IngestionJobStatus
+  records_fetched Int                @default(0) @map("records_fetched")
+  error_message   String?            @map("error_message")
+  started_at      DateTime           @map("started_at") @db.Timestamptz(6)
+  completed_at    DateTime?          @map("completed_at") @db.Timestamptz(6)
+  user            User               @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@index([user_id])
+  @@index([platform])
+  @@map("ingestion_logs")
+}
+
+enum UserRole {
+  creator
+  sme
+  admin
+}
+
+enum Platform {
+  youtube
+  instagram
+  tiktok
+  spotify
+  twitter
+  facebook
+}
+
+enum ContentType {
+  video
+  reel
+  post
+  story
+  short
+  track
+}
+
+enum CampaignGoal {
+  brand_awareness
+  engagement
+  sales
+}
+
+enum CampaignStatus {
+  draft
+  active
+  completed
+  cancelled
+}
+
+enum CampaignCreatorStatus {
+  invited
+  accepted
+  active
+  completed
+  declined
+}
+
+enum IngestionJobStatus {
+  success
+  partial
+  failed
+}
