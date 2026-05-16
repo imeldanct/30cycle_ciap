@@ -157,7 +157,7 @@ const RoiAnalytics = () => {
                 },
                 {
                   label: "Conversions",
-                  value: metrics?.total_conversions ? Number(metrics.total_conversions).toLocaleString() : "—",
+                  value: metrics?.totalConversions ? Number(metrics.totalConversions).toLocaleString() : "—",
                   change: metrics ? "+18% this month" : "—",
                   icon: ArrowUpRight,
                 },
@@ -193,10 +193,10 @@ const RoiAnalytics = () => {
                   <ResponsiveContainer width="100%" height="100%">
                     <AreaChart data={[
                       { name: 'Start', clicks: 0, conv: 0 },
-                      { name: 'Week 1', clicks: Number(metrics.total_clicks) * 0.2, conv: Number(metrics.total_conversions) * 0.1 },
-                      { name: 'Week 2', clicks: Number(metrics.total_clicks) * 0.5, conv: Number(metrics.total_conversions) * 0.4 },
-                      { name: 'Week 3', clicks: Number(metrics.total_clicks) * 0.8, conv: Number(metrics.total_conversions) * 0.7 },
-                      { name: 'Live', clicks: Number(metrics.total_clicks), conv: Number(metrics.total_conversions) },
+                      { name: 'Week 1', clicks: Number(metrics.totalClicks) * 0.2, conv: Number(metrics.totalConversions) * 0.1 },
+                      { name: 'Week 2', clicks: Number(metrics.totalClicks) * 0.5, conv: Number(metrics.totalConversions) * 0.4 },
+                      { name: 'Week 3', clicks: Number(metrics.totalClicks) * 0.8, conv: Number(metrics.totalConversions) * 0.7 },
+                      { name: 'Live', clicks: Number(metrics.totalClicks), conv: Number(metrics.totalConversions) },
                     ]}>
                       <defs>
                         <filter id="glow" x="-20%" y="-20%" width="140%" height="140%">
@@ -310,9 +310,9 @@ const RoiAnalytics = () => {
                           <td className="px-6 py-4">
                             <div className="flex items-center gap-2">
                               <div className="flex-1 h-1 rounded-full bg-muted/40 overflow-hidden">
-                                <div className="h-full bg-primary rounded-full" style={{ width: `${Math.min(100, (Number(c.clicks_attributed || 0) / Number(metrics.total_clicks || 1)) * 100)}%` }} />
+                                <div className="h-full bg-primary rounded-full" style={{ width: `${Math.min(100, (Number(c.clicks_attributed || 0) / Number(metrics.totalClicks || 1)) * 100)}%` }} />
                               </div>
-                              <span className="text-[10px] font-bold text-muted-foreground">{((Number(c.clicks_attributed || 0) / Number(metrics.total_clicks || 1)) * 100).toFixed(0)}%</span>
+                              <span className="text-[10px] font-bold text-muted-foreground">{((Number(c.clicks_attributed || 0) / Number(metrics.totalClicks || 1)) * 100).toFixed(0)}%</span>
                             </div>
                           </td>
                         </tr>
